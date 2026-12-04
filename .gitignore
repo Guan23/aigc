@@ -1,0 +1,29 @@
+# -*- coding: utf-8 -*-
+# Git 忽略规则：只忽略环境、缓存和渲染中间产物，源码全部入库
+
+# 虚拟环境（各自本地，不入库）
+.venv/
+venv/
+.aigc/
+aigc/
+
+# Python 字节码缓存
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# manim 渲染中间产物（Tex 缓存、分片视频、预览成片，体积大且可再生）
+media/
+
+# IDE 配置（各人本地习惯不同）
+.idea/
+.vscode/
+
+# 操作系统垃圾文件
+.DS_Store
+Thumbs.db
+
+# output/ 目录用于放最终成片；如需入库可删掉下一行的注释
+# 若只单独同步成片、不进仓库，则保持忽略：
+output/*.mp4
