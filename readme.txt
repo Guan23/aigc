@@ -2,3 +2,5 @@
 manim -ql --disable_caching scenes/basic/binary_search.py BinarySearch
 # 高清出片
 manim -qh scenes/basic/binary_search.py BinarySearch
+
+manim -ql --disable_caching scenes/basic/astar_love.py AStarLove
