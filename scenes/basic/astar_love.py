@@ -66,10 +66,10 @@ class AStarLove(Scene):
         # 0. 钩子开场（0-3 秒）：先抛人生困境，不提算法
         # ==========================================================
         # 主钩子：一句扎心提问，大字居中，先把人留住
-        hook = Text("为什么有的人找对象，一路避开了错的人？",
+        hook = Text("为什么有的人找对象，可以一路避开错的人？",
                     font_size=SIZE_SUBTITLE, color=TEXT_MAIN, weight=BOLD)
         hook.move_to(UP * 3.2)
-        sub_hook = Text("不是运气好，是他心里有一把综合分",
+        sub_hook = Text("并非运气好，而是他心里有一个综合分",
                         font_size=SIZE_BODY, color=TEXT_DIM)
         sub_hook.move_to(UP * 2.1)
         self.play(FadeIn(hook, shift=DOWN * 0.4), run_time=0.7)
@@ -90,7 +90,7 @@ class AStarLove(Scene):
         info = make_info_box("S 是此刻的你，G 是你想要的生活；每一步都同时算两笔账",
                              width=8.4, position=DOWN * 5.6)
         self.play(FadeIn(info), run_time=0.5)
-        self.wait(1.0)
+        self.wait(2.5)
 
         # ==========================================================
         # 2. 建图：6 个节点的小图（坐标与技术版一致，已验证不压边）
