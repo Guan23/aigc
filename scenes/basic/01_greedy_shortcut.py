@@ -73,7 +73,7 @@ class GreedyGraph(Scene):
         info = make_info_box("先看懂这张地图：圆圈是路口，连线是路",
                              width=8.4, position=DOWN * 5.8)
         self.play(FadeIn(info), run_time=0.5)
-        self.wait(1.4)
+        self.wait(1.8)
 
         # 2.1 建节点：圆圈 = 节点 = 一个地点 / 路口
         update_info_box(self, info, "圆圈叫【节点】：一个地点\n比如一个路口、一个小区",
@@ -86,7 +86,7 @@ class GreedyGraph(Scene):
             nodes[name] = n
 
         for name in NODE_DRAW_ORDER:
-            self.play(FadeIn(nodes[name], scale=0.6), run_time=0.3)
+            self.play(FadeIn(nodes[name], scale=0.6), run_time=0.6)
         self.wait(2.0)
 
         # 2.2 建边：连线 = 边 = 一条路，数字 = 权重 = 代价
@@ -98,8 +98,8 @@ class GreedyGraph(Scene):
             e = make_edge(nodes[u], nodes[v], weight=w)
             edge_objs[(u, v)] = e
             edge_objs[(v, u)] = e
-            self.play(FadeIn(e), run_time=0.35)
-        self.wait(1.2)
+            self.play(FadeIn(e), run_time=0.8)
+        self.wait(1.6)
 
         # 用一句现实话点透权重：数字 = 好不好走，不是单纯的长短
         update_info_box(self, info, "权重就是代价：路程、红绿灯、限速\n数字越大，越难走、越费时间",
@@ -114,7 +114,7 @@ class GreedyGraph(Scene):
             nodes[GOAL][0].animate.set_stroke_color(HIGHLIGHT).set_stroke_width(5),
             run_time=0.8,
         )
-        self.wait(2.8)
+        self.wait(2.0)
 
         # ==========================================================
         # 3. 收尾：清场，抛出问题 + 下集悬念（不讲任何算法结论）
@@ -132,7 +132,7 @@ class GreedyGraph(Scene):
         q2.move_to(question_panel.get_center() + DOWN * 0.5)
         self.play(FadeIn(question_panel), FadeIn(q1, shift=UP * 0.2), run_time=0.7)
         self.play(FadeIn(q2, shift=UP * 0.2), run_time=0.5)
-        self.wait(5.0)
+        self.wait(3.0)
 
 
 if __name__ == "__main__":

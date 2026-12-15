@@ -3,68 +3,99 @@
 # 时间: 2026/12/13_16:27
 # 作者: GuanXK
 # -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
-horizontal.py —— 中视频伙伴计划用的 16:9 横屏全局配置
-=====================================================
-
-作用：
-    在横屏场景脚本里 `from common.horizontal import *`，即可把渲染画布
-    一次性切到 1920x1080 横屏，并统一背景色、帧率、分辨率。
-
-为什么单独建一个文件，而不改 vertical.py：
-    vertical.py 是抖音竖屏 9:16 的公共配置，全项目竖屏视频都依赖它；
-    中视频伙伴计划要求横屏 16:9，两套画布不能共用，所以单独提供本文件，
-    竖屏脚本继续 import vertical，互不影响。
-
-使用方式（横屏场景脚本开头，必须在 from manim import * 之后）：
-    from manim import *
-    from common.horizontal import *
-
-    class AStarLoveWide(Scene):
-        def construct(self):
-            ...
-
-渲染命令：
-    manim -qh scenes/basic/astar_love_wide.py AStarLoveWide
+common/horizontal.py
+Manim 16:9 横屏配置、通用组件函数，和 vertical.py 接口对齐
+适配 EP01~EP04 最短路径系列横屏中长视频
+依赖：palette.py helpers.py
+ManimCE 0.19.1
 """
+from manim import *
+from common.palette import *
 
-from manim import config
+# ========== 画布基础配置 16:9 ==========
+# Manim 默认 16:9 分辨率：1920 × 1080
+# 画布坐标范围：宽 [-8, 8]，高 [-4.5, 4.5]
+CANVAS_WIDTH = 8
+CANVAS_HEIGHT = 4.5
 
-# ----------------------------------------------------------------------
-# 1. 像素分辨率：1920 宽 x 1080 高，横屏 16:9，中视频伙伴计划标准
-# ----------------------------------------------------------------------
-config.pixel_width = 1920
-config.pixel_height = 1080
+# 字号常量，和竖屏保持命名一致，数值适配横屏
+SIZE_TITLE = 44
+SIZE_SUBTITLE = 32
+SIZE_BODY = 28
+SIZE_SMALL = 24
+SIZE_TINY = 20
 
-# ----------------------------------------------------------------------
-# 2. 逻辑坐标系：16 单位宽 x 9 单位高（比例同样是 16:9）
-#    原点在画面正中心 (0, 0)：
-#      左右边界 = -8.0 ~ +8.0
-#      上下边界 = -4.5 ~ +4.5
-# ----------------------------------------------------------------------
-config.frame_width = 16
-config.frame_height = 9
 
-# ----------------------------------------------------------------------
-# 3. 帧率：30fps 足够科普动画
-# ----------------------------------------------------------------------
-config.frame_rate = 30
+# ========== 通用组件函数，和 vertical.py 同接口，方便一键切换画幅 ==========
+def make_title(text, font_size=SIZE_TITLE, position=UP * 4.0):
+    """主标题"""
+    t = Text(text, font_size=font_size, color=TEXT_MAIN, weight=BOLD)
+    t.move_to(position)
+    return t
 
-# ----------------------------------------------------------------------
-# 4. 背景色：与竖屏统一，保持系列色调一致
-# ----------------------------------------------------------------------
-from common.palette import BG
 
-config.background_color = BG
+def make_subtitle(text, font_size=SIZE_SUBTITLE, position=UP * 3.3):
+    """副标题"""
+    t = Text(text, font_size=font_size, color=TEXT_DIM)
+    t.move_to(position)
+    return t
 
-# ----------------------------------------------------------------------
-# 5. 安全边距（横屏约束常量）：
-#    横屏左右各留 0.6 单位，上下各留 0.5 单位，文字/图形不要超出，
-#    避免被平台播放器的进度条、字幕区或圆角裁切。
-# ----------------------------------------------------------------------
-SAFE_X = 7.4  # 横向安全边界（±）
-SAFE_TOP = 4.0  # 上方安全边界
-SAFE_BOTTOM = -4.0  # 下方安全边界
+
+def make_info_box(text, width=7.2, height=1.2, position=DOWN * 3.8):
+    """信息提示面板，用于旁白提示、算法说明"""
+    rect = RoundedRectangle(
+        width=width,
+        height=height,
+        corner_radius=0.2,
+        stroke_color=PRIMARY,
+        stroke_width=1.2,
+        fill_color=PANEL,
+        fill_opacity=0.9
+    )
+    txt = Text(text, font_size=SIZE_BODY, color=TEXT_MAIN)
+    txt.scale_to_fit_width(width - 0.4)
+    group = VGroup(rect, txt)
+    group.move_to(position)
+    return group
+
+
+def update_info_box(scene, info_box, new_text, max_width=7.0):
+    """更新信息面板文字，复用面板，只替换文字动画"""
+    rect = info_box[0]
+    old_txt = info_box[1]
+    new_txt = Text(new_text, font_size=SIZE_BODY, color=TEXT_MAIN)
+    new_txt.scale_to_fit_width(max_width)
+    new_txt.move_to(old_txt.get_center())
+    scene.play(ReplacementTransform(old_txt, new_txt), run_time=0.6)
+    info_box.remove(old_txt)
+    info_box.add(new_txt)
+
+
+def make_graph_node(label, center, radius=0.35, fill_color=PRIMARY):
+    """图节点：圆形 + 内部文字，统一样式"""
+    circle = Circle(radius=radius, fill_color=fill_color, fill_opacity=0.85, stroke_color=WHITE, stroke_width=1.2)
+    circle.move_to(center)
+    text = Text(label, font_size=SIZE_SMALL, color=WHITE, weight=BOLD)
+    text.move_to(circle.get_center())
+    return VGroup(circle, text)
+
+
+def make_edge_label(text, center, font_size=SIZE_SMALL, color=TEXT_MAIN):
+    """边权重标签，白底小背景，防止被线条盖住"""
+    bg = RoundedRectangle(width=0.9, height=0.6, corner_radius=0.15, fill_color=BLACK, fill_opacity=0.55,
+                          stroke_width=0)
+    txt = Text(text, font_size=font_size, color=color)
+    g = VGroup(bg, txt)
+    g.move_to(center)
+    return g
+
+
+def make_table_title(text, font_size=SIZE_BODY):
+    """表格标题（距离表、邻接矩阵标题）"""
+    return Text(text, font_size=font_size, color=TEXT_MAIN, weight=BOLD)
+
 
 if __name__ == "__main__":
     print("\n-------------- start --------------\n")

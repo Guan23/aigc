@@ -50,12 +50,12 @@ class GreedyChoice(Scene):
         hook = VGroup(
             Text("每次先去最近的点，", font_size=SIZE_SUBTITLE,
                  color=TEXT_MAIN, weight=BOLD),
-            Text("为什么最后反而最远？", font_size=SIZE_SUBTITLE,
+            Text("为什么最后反而更远？", font_size=SIZE_SUBTITLE,
                  color=WARN, weight=BOLD),
         ).arrange(DOWN, buff=0.25)
         hook.move_to(UP * 4.6)
         self.play(FadeIn(hook, shift=DOWN * 0.4), run_time=0.8)
-        self.wait(1.8)
+        self.wait(2.7)
         self.play(FadeOut(hook), run_time=0.5)
 
         # ==========================================================
@@ -65,7 +65,7 @@ class GreedyChoice(Scene):
         subtitle = make_subtitle("每一步都占便宜，最后却未必最短", position=UP * 5.6)
         self.play(FadeIn(title, shift=DOWN * 0.3), run_time=0.6)
         self.play(FadeIn(subtitle, shift=DOWN * 0.3), run_time=0.5)
-        self.wait(1.0)
+        self.wait(2.0)
 
         # ==========================================================
         # 2. 承接上一条：直接把地图重新摆出来
@@ -87,63 +87,70 @@ class GreedyChoice(Scene):
             edge_objs[(u, v)] = e
             edge_objs[(v, u)] = e
             self.add(e)
-        self.wait(1.2)
+        self.wait(2.7)
 
         # ==========================================================
         # 3. 贪心每步挑当前邻边里权重最小的
         #    S -> A(2) -> B(4) -> E(2) -> F(3) -> G(4)
         # ==========================================================
-        update_info_box(self, info, "贪心只看眼前：S 旁边\n去 A 只要 2，去 C 要 5",
+        update_info_box(self, info, "贪心只看眼前：S 旁边\n去 A 要 2m，去 C 要 5m",
                         max_width=8.0)
+        self.wait(2.8)
+        update_info_box(self, info, "因此选择最近的 A",
+                        max_width=8.0)
+
+        set_node_color(nodes["A"], VISITED, text_color=TEXT_MAIN, opacity=0.3)
         ea = edge_objs[("S", "A")]
         self.play(ea[0].animate.set_stroke_color(HIGHLIGHT).set_stroke_width(4),
                   run_time=0.6)
-        self.wait(1.4)
-
-        set_node_color(nodes["A"], VISITED, text_color=TEXT_MAIN, opacity=0.3)
-        update_info_box(self, info, "于是走上了最近的 A\n以为抄到了近路",
-                        max_width=8.0)
-        self.wait(1.4)
+        self.wait(2.0)
 
         # A -> B（权 4）
+        update_info_box(self, info, "到 A 后，去 B 要 4m，去 D 要 7m",
+                        max_width=8.0)
+        self.wait(2.8)
+        update_info_box(self, info, "因此选择最近的 B",
+                        max_width=8.0)
         eb = edge_objs[("A", "B")]
-        self.play(eb[0].animate.set_stroke_color(WARN).set_stroke_width(4),
+        self.play(eb[0].animate.set_stroke_color(HIGHLIGHT).set_stroke_width(4),
                   run_time=0.55)
         set_node_color(nodes["B"], VISITED, text_color=TEXT_MAIN, opacity=0.3)
-        update_info_box(self, info, "到 B 后，眼前最小是去 E 的 2\n（去 G 要 6，贪心没选）",
+        self.wait(2.0)
+
+        update_info_box(self, info, "依次类推，每次只选眼前最近的路",
                         max_width=8.0)
-        self.wait(1.4)
+        self.wait(1.0)
 
         # B -> E（权 2，眼前最小，其实是陷阱）
         be = edge_objs[("B", "E")]
-        self.play(be[0].animate.set_stroke_color(WARN).set_stroke_width(4),
+        self.play(be[0].animate.set_stroke_color(HIGHLIGHT).set_stroke_width(4),
                   run_time=0.55)
         set_node_color(nodes["E"], VISITED, text_color=TEXT_MAIN, opacity=0.3)
-        update_info_box(self, info, "又挑了最近的 E\n可这条路要绕到 F", max_width=8.0)
-        self.wait(1.4)
+        # update_info_box(self, info, "又挑了最近的 E", max_width=8.0)
+        self.wait(1.0)
 
         # E -> F（权 3）
         ef = edge_objs[("E", "F")]
-        self.play(ef[0].animate.set_stroke_color(WARN).set_stroke_width(4),
+        self.play(ef[0].animate.set_stroke_color(HIGHLIGHT).set_stroke_width(4),
                   run_time=0.55)
         set_node_color(nodes["F"], VISITED, text_color=TEXT_MAIN, opacity=0.3)
-        update_info_box(self, info, "再走 3 到 F，才能转去 G", max_width=8.0)
-        self.wait(1.4)
+        # update_info_box(self, info, "到 E 后，去 F 最近，只要3m", max_width=8.0)
+        self.wait(1.0)
 
         # F -> G（权 4）
         fg = edge_objs[("F", "G")]
-        self.play(fg[0].animate.set_stroke_color(WARN).set_stroke_width(4),
+        self.play(fg[0].animate.set_stroke_color(HIGHLIGHT).set_stroke_width(4),
                   run_time=0.55)
-        update_info_box(self, info, "最后 4 才到 G，一共 2+4+2+3+4 = 15",
-                        max_width=8.0)
-        self.wait(1.8)
+        # update_info_box(self, info, "再走 4m 到 G，一共 2+4+2+3+4 = 15m",
+        #                 max_width=8.0)
+        self.wait(1.0)
 
         bad_path = VGroup(ea[0], eb[0], be[0], ef[0], fg[0])
-        total_bad = Text("贪心路线：总代价 = 15", font_size=SIZE_BODY,
+        total_bad = Text("贪心路线总代价 : 2+4+2+3+4 = 15m", font_size=SIZE_BODY,
                          color=WARN, weight=BOLD)
         total_bad.move_to(UP * 4.2)
         self.play(FadeIn(total_bad, shift=DOWN * 0.2), run_time=0.6)
-        self.wait(1.8)
+        self.wait(2.0)
 
         # ==========================================================
         # 4. 对比：真实最短路 S -> A -> B -> G，只要 12
@@ -153,15 +160,15 @@ class GreedyChoice(Scene):
         bg = edge_objs[("B", "G")]
         self.play(bg[0].animate.set_stroke_color(ACCENT).set_stroke_width(4),
                   run_time=0.6)
-        update_info_box(self, info, "其实 B 直接到 G 只要 6\nS-A-B-G 合计 2+4+6 = 12",
+        update_info_box(self, info, "其实 B 直接到 G 只要 6m",
                         max_width=8.0)
-        self.wait(1.8)
+        self.wait(2.0)
 
-        total_good = Text("真正最短：总代价 = 12", font_size=SIZE_BODY,
+        total_good = Text("真正最短总代价 : 2+4+6 = 12m", font_size=SIZE_BODY,
                           color=ACCENT, weight=BOLD)
         total_good.move_to(DOWN * 3.6)
         self.play(FadeIn(total_good, shift=UP * 0.2), run_time=0.6)
-        self.wait(1.8)
+        self.wait(2.5)
 
         # ==========================================================
         # 5. 金句收尾 + 下集悬念
@@ -180,7 +187,7 @@ class GreedyChoice(Scene):
         next_tip.move_to(punch_panel.get_center() + DOWN * 0.45)
         self.play(FadeIn(punch_panel), FadeIn(punch, shift=UP * 0.2), run_time=0.7)
         self.play(FadeIn(next_tip, shift=UP * 0.2), run_time=0.5)
-        self.wait(2.6)
+        self.wait(3.0)
 
 
 if __name__ == "__main__":
