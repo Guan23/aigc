@@ -1,0 +1,13 @@
+manim -ql --disable_caching scenes/basic/01_greedy_shortcut.py GreedyGraph
+manim -ql --disable_caching scenes/basic/02_greedy_choice.py GreedyChoice
+manim -ql --disable_caching scenes/basic/03_dijkstra_idea.py DijkstraIdea
+manim -ql --disable_caching scenes/basic/04_dijkstra_walkthrough.py DijkstraWalkthrough
+manim -ql --disable_caching scenes/basic/05_dijkstra_safe.py DijkstraSafe
+manim -ql --disable_caching scenes/basic/06_astar_blind.py AStarBlind
+manim -ql --disable_caching scenes/basic/07_astar_heuristic.py AStarHeuristic
+manim -ql --disable_caching scenes/basic/08_astar_run.py AStarRun
+manim -ql --disable_caching scenes/basic/09_floyd_what.py FloydWhat
+manim -ql --disable_caching scenes/basic/10_floyd_relax.py FloydRelax
+manim -ql --disable_caching scenes/basic/11_floyd_cost.py FloydCost
+manim -ql --disable_caching scenes/basic/12_short_not_fast.py ShortNotFast
+manim -ql --disable_caching scenes/basic/13_dynamic_weight.py DynamicWeight
