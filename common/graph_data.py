@@ -16,18 +16,18 @@ ManimCE 0.19.1
 import numpy as np
 
 # 节点坐标【仅y全部+1.3，x不变，拓扑完全不变，适配16:9 [-8,8] x [-4.5,4.5]】
-Y_OFF = 0
+X_OFF, Y_OFF = 0, 0
 NODE_POS = {
-    "S": (-5.5, -0.5 + Y_OFF),
-    "A": (-3.8, 1.6 + Y_OFF),
-    "B": (-3.2, -0.7 + Y_OFF),
-    "C": (-1.8, -2.2 + Y_OFF),
-    "D": (-2.0, 2.0 + Y_OFF),
-    "E": (-0.8, 0.5 + Y_OFF),
-    "F": (0.2, -1.0 + Y_OFF),
-    "G": (3.0, -2.0 + Y_OFF),
-    "H": (1.0, 1.8 + Y_OFF),
-    "T": (3.6, 0.1 + Y_OFF)
+    "S": (-5.0 + X_OFF, -0.5 + Y_OFF),
+    "A": (-3.8 + X_OFF, 1.6 + Y_OFF),
+    "B": (-3.2 + X_OFF, -0.7 + Y_OFF),
+    "C": (-1.8 + X_OFF, -2.2 + Y_OFF),
+    "D": (-2.0 + X_OFF, 2.0 + Y_OFF),
+    "E": (-0.8 + X_OFF, 0.5 + Y_OFF),
+    "F": (0.2 + X_OFF, -1.0 + Y_OFF),
+    "G": (3.0 + X_OFF, -2.0 + Y_OFF),
+    "H": (1.0 + X_OFF, 1.8 + Y_OFF),
+    "T": (3.4 + X_OFF, 0.1 + Y_OFF)
 }
 
 # 无向边列表 (u, v, weight)
@@ -52,8 +52,8 @@ EDGE_LIST = [
 ]
 
 
-def get_node_pos(name):
-    return np.array([NODE_POS[name][0], NODE_POS[name][1], 0])
+def get_node_pos(name, x_off=0, y_off=0):
+    return np.array([NODE_POS[name][0] + x_off, NODE_POS[name][1] + y_off, 0])
 
 
 def build_edge_dict():
