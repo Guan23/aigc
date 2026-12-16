@@ -128,11 +128,11 @@ COMPARE_COLORS = [
 # ----------------------------------------------------------------------
 
 # 注意：Manim 的 font_size 是 pt 相对值，竖屏(9x16)下整体要比横屏大一点
-SIZE_TITLE = 48      # 片头大标题
-SIZE_SUBTITLE = 32   # 副标题、章节名
-SIZE_BODY = 28       # 正文说明
-SIZE_CODE = 24       # 代码、公式、数组内数字
-SIZE_TINY = 20       # 注释、角落标注
+# SIZE_TITLE = 48      # 片头大标题
+# SIZE_SUBTITLE = 32   # 副标题、章节名
+# SIZE_BODY = 28       # 正文说明
+# SIZE_CODE = 24       # 代码、公式、数组内数字
+# SIZE_TINY = 20       # 注释、角落标注
 
 
 if __name__ == "__main__":

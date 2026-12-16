@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from manim import *
 from common.horizontal import *
 from common.palette import *
-from common.helpers import *
+# from common.helpers import *
 from common.graph_data import NODE_POS, EDGE_LIST, EDGE_DICT, get_node_pos
 
 INF = 999

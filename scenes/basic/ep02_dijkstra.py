@@ -5,13 +5,17 @@
 
 """
 scenes/basic/ep02_dijkstra.py
-EP02：Dijkstra 算法｜16:9横屏
-共用图数据：common/graph_data.py
-内容：距离表、松弛操作、开放集合/已确定集合、完整推演、优缺点总结，承接EP01
+EP02：Dijkstra【横屏中长视频 16:9】
+主题：导航怎么稳定算出耗时最短路线
+钩子：贪心算法会踩坑，导航用的Dijkstra，为什么它不会踩坑？
+说明：沿用同一套图，和EP01完全一致的节点、边；
+      高亮规则和EP01保持统一：只加粗轮廓，不改填充，文字可见；
+      动画节奏放缓，小白友好；距离表可视化、开放/已确定集合逐步推演
+复用：graph_data.py、horizontal.py、palette.py
 ManimCE 0.19.1
 渲染命令：
-manim -ql --disable_caching scenes/basic/ep02_dijkstra.py Ep02
-manim -qh scenes/basic/ep02_dijkstra.py Ep02
+manim -ql --disable_caching scenes/basic/ep02_dijkstra.py Ep02Dijkstra
+manim -qh scenes/basic/ep02_dijkstra.py Ep02Dijkstra
 """
 import os
 import sys
@@ -20,169 +24,264 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 
 from manim import *
 from common.horizontal import *
+from common.graph_data import NODE_POS, EDGE_LIST, get_node_pos
 from common.palette import *
-from common.helpers import *
-from common.graph_data import NODE_POS, EDGE_LIST, EDGE_DICT, get_node_pos
-
-INF = 999
 
 
-class Ep02(Scene):
+class Ep02Dijkstra(Scene):
     def construct(self):
-        # ---------------- 0. 标题区 ----------------
-        title = make_title("Dijkstra：能保证最短路径的算法", position=UP * 3.8)
-        sub_title = make_subtitle("但是它没有方向，会盲目向外探索", position=UP * 3.0)
-        self.play(FadeIn(title, shift=DOWN * 0.25), run_time=0.7)
-        self.play(FadeIn(sub_title, shift=DOWN * 0.25), run_time=0.6)
-        self.wait(2.2)
+        # ========= 标题开场钩子 =========
+        title = make_title("最短路径 EP02：Dijkstra｜导航的核心算法", font_size=34, position=UP * 3.2)
+        subtitle = make_subtitle("不再只看眼前，它会记录所有候选路线")
+        self.play(FadeIn(title, shift=DOWN * 0.2), run_time=0.7)
+        self.play(FadeIn(subtitle, shift=DOWN * 0.2), run_time=0.6)
+        self.wait(3.0)
 
-        info_box = make_info_box("上一集贪心只看眼前，Dijkstra 可以拿到全局最短", width=7.4, height=1.15,
-                                 position=DOWN * 3.6)
+        info_box = make_info_box("钩子：贪心容易短视踩坑，那导航是靠什么稳定找到耗时最短路线？")
         self.play(FadeIn(info_box), run_time=0.6)
-        self.wait(2.0)
+        self.wait(3.0)
 
-        # ---------------- 1. 绘制复用图 ----------------
+        # ========= 绘制整张带权图（和EP01一模一样） =========
         node_group = VGroup()
-        node_dict = {}
-        for name, (x, y) in NODE_POS.items():
-            nc = get_node_pos(name)
-            node = make_graph_node(name, nc)
+        node_dict = dict()
+        for name, pos in NODE_POS.items():
+            node = make_graph_node(name, get_node_pos(name))
             node_dict[name] = node
             node_group.add(node)
 
+        update_info_box(self, info_box, "还是这张地图：节点=点位，边=道路，边上数字=通行耗时（分钟）")
+        self.play(LaggedStart(*[FadeIn(n) for n in node_group], lag_ratio=0.12), run_time=2.2)
+        self.wait(2.5)
+
         edge_group = VGroup()
         label_group = VGroup()
-        edge_line_map = dict()
         for u, v, w in EDGE_LIST:
             p1 = get_node_pos(u)
             p2 = get_node_pos(v)
-            line = Line(p1, p2, stroke_width=2.4, color=GRAY_B)
-            key = (u, v) if u < v else (v, u)
-            edge_line_map[key] = line
+            line = Line(p1, p2, stroke_width=2.2, color=GRAY_B)
             edge_group.add(line)
             mid = (p1 + p2) / 2
             label = make_edge_label(str(w), mid)
             label_group.add(label)
 
-        self.play(LaggedStart(*[FadeIn(n) for n in node_group], lag_ratio=0.15), run_time=1.8)
-        self.play(LaggedStart(*[Create(e) for e in edge_group], lag_ratio=0.08), run_time=2.2)
-        self.play(FadeIn(label_group), run_time=1.2)
-        self.wait(1.6)
+        self.play(LaggedStart(*[Create(e) for e in edge_group], lag_ratio=0.06), run_time=2.6)
+        self.play(FadeIn(label_group), run_time=1.4)
+        self.wait(3.0)
 
-        # ---------------- 2. 核心概念：g、已确定集合、松弛公式 ----------------
-        update_info_box(self, info_box, "g：起点S到该节点当前已知最短代价", max_width=7.0)
+        # ========= Dijkstra 基础概念介绍 =========
+        update_info_box(self, info_box, "Dijkstra有两个关键集合：【已确定集合】、【候选开放集合】")
+        self.wait(2.5)
+        update_info_box(self, info_box, "已确定：已经找到最短耗时的节点；开放：暂时有路线到达、还没最终敲定的节点")
+        self.wait(3.0)
+
+        # 配色和EP01对齐：只加粗轮廓
+        COLOR_START_END_STROKE = ORANGE
+        COLOR_MID_STROKE = YELLOW
+        STROKE_WIDTH_HIGHLIGHT = 3.5
+        STROKE_WIDTH_NORMAL = 1.2
+
+        # 距离表，放在画面右侧
+        table_data = [
+            ["节点", "最短耗时", "前驱"],
+            ["S", "0", "-"],
+            ["A", "∞", "-"],
+            ["B", "∞", "-"],
+            ["C", "∞", "-"],
+            ["E", "∞", "-"],
+            ["F", "∞", "-"],
+            ["G", "∞", "-"],
+            ["H", "∞", "-"],
+            ["T", "∞", "-"],
+        ]
+        dist_table = Table(table_data, include_outer_lines=True)
+        dist_table.scale(0.45)
+        dist_table.move_to(RIGHT * 6 + UP * 0.8)
+        self.play(FadeIn(dist_table), run_time=1.0)
+        self.wait(2.0)
+
+        # -------------------------- 第1轮：起点S入已确定集合 --------------------------
+        update_info_box(self, info_box, "第一轮：起点S，最短耗时就是0，直接加入【已确定集合】")
+        self.wait(2.2)
+        self.play(node_dict["S"][0].animate.set_stroke(COLOR_START_END_STROKE, width=STROKE_WIDTH_HIGHLIGHT),
+                  run_time=0.8)
+        self.wait(2.0)
+
+        # S邻居 A B C，更新距离
+        update_info_box(self, info_box, "遍历S的邻居A、B、C，更新它们的预估耗时")
+        self.wait(2.0)
+        sa_line = Line(get_node_pos("S"), get_node_pos("A"), stroke_width=3, color=YELLOW)
+        sb_line = Line(get_node_pos("S"), get_node_pos("B"), stroke_width=3, color=YELLOW)
+        sc_line = Line(get_node_pos("S"), get_node_pos("C"), stroke_width=3, color=YELLOW)
+        self.play(Create(sa_line), Create(sb_line), Create(sc_line), run_time=1.2)
+        self.play(node_dict["A"][0].animate.set_stroke(COLOR_MID_STROKE, width=STROKE_WIDTH_HIGHLIGHT),
+                  node_dict["B"][0].animate.set_stroke(COLOR_MID_STROKE, width=STROKE_WIDTH_HIGHLIGHT),
+                  node_dict["C"][0].animate.set_stroke(COLOR_MID_STROKE, width=STROKE_WIDTH_HIGHLIGHT), run_time=0.8)
         self.wait(2.2)
 
-        relax_formula = MathTex(r"if\ g[v] > g[u] + w(u,v):\quad g[v] = g[u] + w(u,v)")
-        relax_formula.scale(0.75)
-        relax_formula.move_to(RIGHT * 5.2 + UP * 1.2)
-        formula_title = make_table_title("松弛操作 Relax")
-        formula_title.move_to(relax_formula.get_top() + UP * 0.4)
-        self.play(FadeIn(formula_title), FadeIn(relax_formula), run_time=0.8)
-        self.wait(2.6)
+        update_info_box(self, info_box, "S→A=4，S→B=2，S→C=7；更新表格，三个节点进入开放集合")
+        self.wait(2.5)
+        # 更新表格：A=4,B=2,C=7
+        self.play(dist_table.animate.set_cell((2, 2), "4"),
+                  dist_table.animate.set_cell((3, 2), "2"),
+                  dist_table.animate.set_cell((4, 2), "7"),
+                  dist_table.animate.set_cell((2, 3), "S"),
+                  dist_table.animate.set_cell((3, 3), "S"),
+                  dist_table.animate.set_cell((4, 3), "S"), run_time=1.2)
+        self.wait(2.0)
 
-        update_info_box(self, info_box, "规则：每次从【未确定】里选g最小的节点，敲定它的最短距离", max_width=7.0)
-        self.wait(2.6)
+        update_info_box(self, info_box, "开放集合里，B的耗时最小，把B移入【已确定集合】")
+        self.wait(2.2)
+        self.play(FadeOut(sa_line), FadeOut(sc_line),
+                  node_dict["A"][0].animate.set_stroke(WHITE, width=STROKE_WIDTH_NORMAL),
+                  node_dict["C"][0].animate.set_stroke(WHITE, width=STROKE_WIDTH_NORMAL), run_time=1.0)
+        self.wait(2.0)
 
-        # ---------------- 3. 初始化距离表 ----------------
-        node_names = ["S", "A", "B", "C", "D", "E", "F", "G", "H", "T"]
-        init_dist = {n: INF for n in node_names}
-        init_dist["S"] = 0
-        fixed = set()
+        # -------------------------- 第2轮：处理B --------------------------
+        update_info_box(self, info_box, "第二轮：处理刚确定的节点B，邻居是E、F")
+        self.wait(2.0)
+        be_line = Line(get_node_pos("B"), get_node_pos("E"), stroke_width=3, color=YELLOW)
+        bf_line = Line(get_node_pos("B"), get_node_pos("F"), stroke_width=3, color=YELLOW)
+        self.play(Create(be_line), Create(bf_line), run_time=1.2)
+        self.play(node_dict["E"][0].animate.set_stroke(COLOR_MID_STROKE, width=STROKE_WIDTH_HIGHLIGHT),
+                  node_dict["F"][0].animate.set_stroke(COLOR_MID_STROKE, width=STROKE_WIDTH_HIGHLIGHT), run_time=0.8)
+        self.wait(2.2)
 
-        # 表格布局，放在右侧下方
-        table_title = make_table_title("距离表 g")
-        table_title.move_to(RIGHT * 5.2 + DOWN * 0.2)
+        update_info_box(self, info_box, "B→E=3，S到E总耗时=2+3=5；B→F=11，S到F总耗时=2+11=13")
+        self.wait(2.5)
+        self.play(dist_table.animate.set_cell((5, 2), "5"),
+                  dist_table.animate.set_cell((6, 2), "13"),
+                  dist_table.animate.set_cell((5, 3), "B"),
+                  dist_table.animate.set_cell((6, 3), "B"), run_time=1.2)
+        self.wait(2.0)
 
-        table_entries = VGroup()
-        for idx, n in enumerate(node_names):
-            col_text = Text(f"{n}: {init_dist[n]}", font_size=SIZE_SMALL)
-            col_text.move_to(RIGHT * 5.2 + DOWN * (0.6 + idx * 0.42))
-            table_entries.add(col_text)
+        update_info_box(self, info_box, "现在开放集合：A(4),E(5),C(7),F(13)，最小是A，确定A")
+        self.wait(2.2)
+        self.play(FadeOut(be_line), FadeOut(bf_line),
+                  node_dict["E"][0].animate.set_stroke(WHITE, width=STROKE_WIDTH_NORMAL),
+                  node_dict["F"][0].animate.set_stroke(WHITE, width=STROKE_WIDTH_NORMAL), run_time=1.0)
+        self.play(node_dict["A"][0].animate.set_stroke(COLOR_MID_STROKE, width=STROKE_WIDTH_HIGHLIGHT), run_time=0.8)
+        self.wait(2.0)
 
-        self.play(FadeIn(table_title), FadeIn(table_entries), run_time=0.8)
-        self.wait(1.4)
+        # -------------------------- 第3轮：处理A（A没有新邻居，无更新） --------------------------
+        update_info_box(self, info_box, "第三轮：A没有新的未确定邻居，不更新表格，继续在开放集合选最小")
+        self.wait(2.5)
+        update_info_box(self, info_box, "开放集合当前最小是E(5)，E确定，开始处理E")
+        self.wait(2.2)
+        self.play(node_dict["E"][0].animate.set_stroke(COLOR_MID_STROKE, width=STROKE_WIDTH_HIGHLIGHT), run_time=0.8)
+        self.wait(2.0)
 
-        # 辅助函数：刷新表格动画
-        def refresh_table(old_entries, dist_dict):
-            new_g = VGroup()
-            for idx, n in enumerate(node_names):
-                s = f"{n}: {dist_dict[n]}"
-                nt = Text(s, font_size=SIZE_SMALL)
-                nt.move_to(RIGHT * 5.2 + DOWN * (0.6 + idx * 0.42))
-                new_g.add(nt)
-            return new_g
+        # E邻居 H、T
+        update_info_box(self, info_box, "E的邻居：H、T；E→H=2，E→T=14")
+        self.wait(2.0)
+        eh_line = Line(get_node_pos("E"), get_node_pos("H"), stroke_width=3, color=YELLOW)
+        et_line = Line(get_node_pos("E"), get_node_pos("T"), stroke_width=3, color=YELLOW)
+        self.play(Create(eh_line), Create(et_line), run_time=1.2)
+        self.play(node_dict["H"][0].animate.set_stroke(COLOR_MID_STROKE, width=STROKE_WIDTH_HIGHLIGHT),
+                  node_dict["T"][0].animate.set_stroke(COLOR_START_END_STROKE, width=STROKE_WIDTH_HIGHLIGHT),
+                  run_time=0.8)
+        self.wait(2.2)
 
-        # 邻接关系
-        adj = {}
-        for u, v, w in EDGE_LIST:
-            if u not in adj: adj[u] = []
-            adj[u].append((v, w))
-            if v not in adj: adj[v] = []
-            adj[v].append((u, w))
+        update_info_box(self, info_box, "S→H =5+2=7；S→T=5+14=19，更新表格")
+        self.wait(2.5)
+        self.play(dist_table.animate.set_cell((9, 2), "7"),
+                  dist_table.animate.set_cell((10, 2), "19"),
+                  dist_table.animate.set_cell((9, 3), "E"),
+                  dist_table.animate.set_cell((10, 3), "E"), run_time=1.2)
+        self.wait(2.0)
+        self.play(FadeOut(eh_line), FadeOut(et_line),
+                  node_dict["T"][0].animate.set_stroke(WHITE, width=STROKE_WIDTH_NORMAL), run_time=1.0)
+        self.wait(2.0)
 
-        # ---------------- 4. Dijkstra 完整迭代推演 ----------------
-        dist = init_dist.copy()
-        step_info = [
-            ("S", "选中S，更新邻居 A(4), B(2), C(7)"),
-            ("B", "选中B，更新邻居 E(2+3=5), F(2+11=13)"),
-            ("A", "选中A，更新邻居 D(4+1=5), E 当前5不变"),
-            ("E", "选中E，更新邻居 H(5+2=7), T(5+14=19)"),
-            ("C", "选中C，更新邻居 F(7+2=9), G(7+5=12)"),
-            ("D", "选中D，更新邻居 H 当前7不变"),
-            ("F", "选中F，更新邻居 G(9+3=12), T(9+6=15)"),
-            ("H", "选中H，更新邻居 T 当前15不变"),
-            ("G", "选中G，更新邻居 T(12+4=16)"),
-            ("T", "终点T确定，最短代价16")
-        ]
+        # -------------------------- 第4轮：开放集合最小C(7)，确定C --------------------------
+        update_info_box(self, info_box, "开放集合：C(7),H(7),F(13),T(19)，选C，处理C")
+        self.wait(2.2)
+        self.play(node_dict["C"][0].animate.set_stroke(COLOR_MID_STROKE, width=STROKE_WIDTH_HIGHLIGHT), run_time=0.8)
+        self.wait(2.0)
 
-        for pick_node, tip_text in step_info:
-            update_info_box(self, info_box, tip_text, max_width=7.0)
-            self.play(node_dict[pick_node][0].animate.set_color(ACCENT), run_time=0.7)
-            self.wait(1.0)
+        # C邻居 F、G
+        update_info_box(self, info_box, "C邻居F、G；S→C=7，C→F=4，C→G=2")
+        self.wait(2.0)
+        cf_line = Line(get_node_pos("C"), get_node_pos("F"), stroke_width=3, color=YELLOW)
+        cg_line = Line(get_node_pos("C"), get_node_pos("G"), stroke_width=3, color=YELLOW)
+        self.play(Create(cf_line), Create(cg_line), run_time=1.2)
+        self.play(node_dict["F"][0].animate.set_stroke(COLOR_MID_STROKE, width=STROKE_WIDTH_HIGHLIGHT),
+                  node_dict["G"][0].animate.set_stroke(COLOR_MID_STROKE, width=STROKE_WIDTH_HIGHLIGHT), run_time=0.8)
+        self.wait(2.2)
 
-            # 松弛所有邻接点
-            for nb, w in adj[pick_node]:
-                if nb in fixed:
-                    continue
-                if dist[nb] > dist[pick_node] + w:
-                    dist[nb] = dist[pick_node] + w
+        update_info_box(self, info_box, "S→F：原来13，现在7+4=11，找到更短路线，更新；S→G=7+2=9")
+        self.wait(2.5)
+        self.play(dist_table.animate.set_cell((6, 2), "11"),
+                  dist_table.animate.set_cell((6, 3), "C"),
+                  dist_table.animate.set_cell((7, 2), "9"),
+                  dist_table.animate.set_cell((7, 3), "C"), run_time=1.2)
+        self.wait(2.0)
+        self.play(FadeOut(cf_line), FadeOut(cg_line),
+                  node_dict["F"][0].animate.set_stroke(WHITE, width=STROKE_WIDTH_NORMAL), run_time=1.0)
+        self.wait(2.0)
 
-            fixed.add(pick_node)
-            new_table = refresh_table(table_entries, dist)
-            self.play(ReplacementTransform(table_entries, new_table), run_time=0.7)
-            table_entries = new_table
+        # -------------------------- 第5轮：开放集合最小H(7)，确定H --------------------------
+        update_info_box(self, info_box, "开放集合最小是H(7)，确定H；H邻居只有T，H→T=3")
+        self.wait(2.2)
+        self.play(node_dict["H"][0].animate.set_stroke(COLOR_MID_STROKE, width=STROKE_WIDTH_HIGHLIGHT), run_time=0.8)
+        self.wait(2.0)
+        ht_line = Line(get_node_pos("H"), get_node_pos("T"), stroke_width=3, color=YELLOW)
+        self.play(Create(ht_line), run_time=1.2)
+        self.play(node_dict["T"][0].animate.set_stroke(COLOR_START_END_STROKE, width=STROKE_WIDTH_HIGHLIGHT),
+                  run_time=0.8)
+        self.wait(2.2)
+
+        update_info_box(self, info_box, "S→T当前记录是19；新路线 S→H→T =7+3=10，比19更小，更新T！")
+        self.wait(2.5)
+        self.play(dist_table.animate.set_cell((10, 2), "10"),
+                  dist_table.animate.set_cell((10, 3), "H"), run_time=1.2)
+        self.wait(2.0)
+        self.play(FadeOut(ht_line), run_time=1.0)
+        self.wait(2.0)
+
+        # -------------------------- 第6轮：开放集合最小G(9)，确定G --------------------------
+        update_info_box(self, info_box, "开放集合最小G(9)，确定G；G连通T，G→T=1")
+        self.wait(2.2)
+        self.play(node_dict["G"][0].animate.set_stroke(COLOR_MID_STROKE, width=STROKE_WIDTH_HIGHLIGHT), run_time=0.8)
+        self.wait(2.0)
+        gt_line = Line(get_node_pos("G"), get_node_pos("T"), stroke_width=3, color=YELLOW)
+        self.play(Create(gt_line), run_time=1.2)
+        self.play(node_dict["T"][0].animate.set_stroke(COLOR_START_END_STROKE, width=STROKE_WIDTH_HIGHLIGHT),
+                  run_time=0.8)
+        self.wait(2.2)
+
+        update_info_box(self, info_box, "S→G=9，G→T=1，总耗时=10，和当前T的记录持平，不更新")
+        self.wait(2.5)
+        self.play(FadeOut(gt_line), run_time=1.0)
+        self.wait(2.0)
+
+        # -------------------------- 第7轮：开放集合最小F(11)，确定F，无新更短路径 --------------------------
+        update_info_box(self, info_box, "继续处理F，没有发现更短路线；最后剩下T，T确定")
+        self.wait(2.5)
+        self.play(node_dict["T"][0].animate.set_stroke(COLOR_START_END_STROKE, width=STROKE_WIDTH_HIGHLIGHT),
+                  run_time=0.8)
+        self.wait(2.0)
+
+        # 回溯最优路径 S-C-G-T
+        update_info_box(self, info_box, "全部节点确定完毕，回溯前驱：S → C → G → T，总耗时10分钟")
+        self.wait(2.5)
+        path_edges = []
+        path_seq = ["S", "C", "G", "T"]
+        for i in range(len(path_seq) - 1):
+            u = path_seq[i]
+            v = path_seq[i + 1]
+            p1 = get_node_pos(u)
+            p2 = get_node_pos(v)
+            e = Line(p1, p2, stroke_width=4, color=ACCENT)
+            path_edges.append(e)
+            self.play(Create(e), run_time=1.0)
             self.wait(1.2)
 
-        # ---------------- 5. 高亮最优路径 S→C→F→G→T ----------------
-        opt_edges = [("S", "C"), ("C", "F"), ("F", "G"), ("G", "T")]
-        opt_lines = VGroup()
-        for u, v in opt_edges:
-            k = (u, v) if u < v else (v, u)
-            l = edge_line_map[k].copy()
-            l.set_color(ACCENT).set_stroke_width(4.5)
-            opt_lines.add(l)
+        # 总结，引出A*
+        update_info_box(self, info_box, "Dijkstra保证最短，但是它会漫无目的向四周搜索；下一集A*，导航的预判算法")
+        self.wait(3.5)
 
-        update_info_box(self, info_box, "Dijkstra 找到全局最短路径，总代价：16", max_width=7.0)
-        self.play(LaggedStart(*[Create(line) for line in opt_lines], lag_ratio=0.22), run_time=2.0)
-        self.wait(2.2)
-
-        # ---------------- 6. 总结：优点、缺陷，引出A* ----------------
-        update_info_box(self, info_box, "优点：边权非负时一定全局最短；缺点：四面八方盲搜，大量无效探索", max_width=7.0)
-        self.wait(2.8)
-
-        self.play(FadeOut(info_box), run_time=0.5)
-        end_panel = RoundedRectangle(width=7.6, height=1.4, corner_radius=0.25,
-                                     stroke_color=PRIMARY, stroke_width=1.2, fill_color=PANEL, fill_opacity=0.9)
-        end_panel.move_to(DOWN * 3.4)
-        t1 = Text("Dijkstra没有方向感知，加上启发函数，就是A*算法", font_size=SIZE_BODY, color=TEXT_MAIN, weight=BOLD)
-        t1.scale_to_fit_width(7.2)
-        t1.move_to(end_panel.get_center() + UP * 0.25)
-        t2 = Text("下一集：A* 算法", font_size=SIZE_SMALL, color=TEXT_DIM)
-        t2.move_to(end_panel.get_center() + DOWN * 0.4)
-        self.play(FadeIn(end_panel), FadeIn(t1, shift=UP * 0.2), run_time=0.8)
-        self.play(FadeIn(t2, shift=UP * 0.2), run_time=0.5)
-        self.wait(3.0)
+        self.play(FadeOut(title), FadeOut(subtitle), run_time=0.5)
+        self.wait(2.0)
 
 
 if __name__ == "__main__":
